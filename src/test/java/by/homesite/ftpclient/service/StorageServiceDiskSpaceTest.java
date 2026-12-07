@@ -1,6 +1,7 @@
 package by.homesite.ftpclient.service;
 
 import by.homesite.ftpclient.config.StorageProperties;
+import by.homesite.ftpclient.generated.model.DiskSpace;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -32,16 +33,16 @@ class StorageServiceDiskSpaceTest {
     @Test
     void reportsConsistentNumbersForRootAndSubfolder() {
         for (String path : new String[] {"", "sub", "/sub"}) {
-            StorageService.DiskSpace s = storage.diskSpace(path);
-            assertTrue(s.total() > 0, "total");
-            assertTrue(s.free() >= 0 && s.free() <= s.total(), "free within total");
-            assertTrue(s.used() >= 0 && s.used() <= s.total(), "used within total");
+            DiskSpace s = storage.diskSpace(path);
+            assertTrue(s.getTotal() > 0, "total");
+            assertTrue(s.getFree() >= 0 && s.getFree() <= s.getTotal(), "free within total");
+            assertTrue(s.getUsed() >= 0 && s.getUsed() <= s.getTotal(), "used within total");
         }
     }
 
     @Test
     void missingFolderFallsBackToRoot() {
-        assertTrue(storage.diskSpace("no/such/dir").total() > 0);
+        assertTrue(storage.diskSpace("no/such/dir").getTotal() > 0);
     }
 
     @Test

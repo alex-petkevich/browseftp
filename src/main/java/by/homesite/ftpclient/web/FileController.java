@@ -1,7 +1,17 @@
 package by.homesite.ftpclient.web;
 
-import by.homesite.ftpclient.model.FileItem;
-import by.homesite.ftpclient.service.Conflict;
+import by.homesite.ftpclient.generated.model.Conflict;
+import by.homesite.ftpclient.generated.model.CreateDirRequest;
+import by.homesite.ftpclient.generated.model.DeleteRequest;
+import by.homesite.ftpclient.generated.model.DiskSpace;
+import by.homesite.ftpclient.generated.model.FileItem;
+import by.homesite.ftpclient.generated.model.ListResponse;
+import by.homesite.ftpclient.generated.model.PreflightResponse;
+import by.homesite.ftpclient.generated.model.RenameRequest;
+import by.homesite.ftpclient.generated.model.RootResponse;
+import by.homesite.ftpclient.generated.model.SaveTextRequest;
+import by.homesite.ftpclient.generated.model.TransferRequest;
+import by.homesite.ftpclient.generated.model.UploadResult;
 import by.homesite.ftpclient.service.OverwritePolicy;
 import by.homesite.ftpclient.service.StorageService;
 import org.springframework.core.io.FileSystemResource;
@@ -40,30 +50,27 @@ public class FileController {
     }
 
     @GetMapping("/root")
-    public Map<String, String> root() {
-        return Map.of("root", storage.getRootDisplay());
+    public RootResponse root() {
+        return new RootResponse(storage.getRootDisplay());
     }
 
     /** Total / free / used bytes of the disk holding the given directory. */
     @GetMapping("/space")
-    public StorageService.DiskSpace space(@RequestParam(defaultValue = "") String path) {
+    public DiskSpace space(@RequestParam(defaultValue = "") String path) {
         return storage.diskSpace(path);
     }
 
     @GetMapping("/list")
-    public Map<String, Object> list(@RequestParam(defaultValue = "") String path) {
+    public ListResponse list(@RequestParam(defaultValue = "") String path) {
         List<FileItem> items = storage.list(path);
         // Return the normalized, root-relative path (e.g. "a/../b" -> "b",
         // "/srv/ftpfiles/b" -> "b") so the UI always shows the canonical location.
-        return Map.of(
-                "path", storage.relativize(storage.resolve(path)),
-                "items", items
-        );
+        return new ListResponse(storage.relativize(storage.resolve(path)), items);
     }
 
     @PostMapping("/mkdir")
-    public FileItem mkdir(@RequestBody Requests.CreateDirRequest request) {
-        return storage.createDirectory(request.parent(), request.name());
+    public FileItem mkdir(@RequestBody CreateDirRequest request) {
+        return storage.createDirectory(request.getParent(), request.getName());
     }
 
     /**
@@ -72,9 +79,9 @@ public class FileController {
      * file with the same name exists (replace / rename / skip).
      */
     @PostMapping(path = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Map<String, Object> upload(@RequestParam(defaultValue = "") String path,
-                                      @RequestParam(required = false) String overwrite,
-                                      @RequestParam("files") List<MultipartFile> files) throws IOException {
+    public UploadResult upload(@RequestParam(defaultValue = "") String path,
+                               @RequestParam(required = false) String overwrite,
+                               @RequestParam("files") List<MultipartFile> files) throws IOException {
         OverwritePolicy policy = OverwritePolicy.parse(overwrite);
         int stored = 0;
         for (MultipartFile f : files) {
@@ -84,43 +91,43 @@ public class FileController {
                 }
             }
         }
-        return Map.of("uploaded", stored, "skipped", files.size() - stored);
+        return new UploadResult(stored, files.size() - stored);
     }
 
     @PostMapping("/rename")
-    public FileItem rename(@RequestBody Requests.RenameRequest request) {
-        return storage.rename(request.path(), request.newName());
+    public FileItem rename(@RequestBody RenameRequest request) {
+        return storage.rename(request.getPath(), request.getNewName());
     }
 
     @PostMapping("/move")
-    public ResponseEntity<Void> move(@RequestBody Requests.TransferRequest request) {
-        storage.move(request.paths(), request.destination(), OverwritePolicy.parse(request.overwrite()));
+    public ResponseEntity<Void> move(@RequestBody TransferRequest request) {
+        storage.move(request.getPaths(), request.getDestination(), OverwritePolicy.parse(request.getOverwrite()));
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/copy")
-    public ResponseEntity<Void> copy(@RequestBody Requests.TransferRequest request) {
-        storage.copy(request.paths(), request.destination(), OverwritePolicy.parse(request.overwrite()));
+    public ResponseEntity<Void> copy(@RequestBody TransferRequest request) {
+        storage.copy(request.getPaths(), request.getDestination(), OverwritePolicy.parse(request.getOverwrite()));
         return ResponseEntity.noContent().build();
     }
 
     /** Returns the list of items already present at {@code destination} for the given paths. */
     @PostMapping("/preflight")
-    public Map<String, Object> preflight(@RequestBody Requests.TransferRequest request) {
-        List<Conflict> conflicts = storage.previewConflicts(request.paths(), request.destination());
-        return Map.of("conflicts", conflicts);
+    public PreflightResponse preflight(@RequestBody TransferRequest request) {
+        List<Conflict> conflicts = storage.previewConflicts(request.getPaths(), request.getDestination());
+        return new PreflightResponse(conflicts);
     }
 
     @PostMapping("/delete")
-    public ResponseEntity<Void> delete(@RequestBody Requests.DeleteRequest request) {
-        storage.delete(request.paths());
+    public ResponseEntity<Void> delete(@RequestBody DeleteRequest request) {
+        storage.delete(request.getPaths());
         return ResponseEntity.noContent().build();
     }
 
     /** Saves edited text into an existing file (used by the editor). */
     @PostMapping("/save")
-    public FileItem save(@RequestBody Requests.SaveTextRequest request) {
-        return storage.writeText(request.path(), request.content());
+    public FileItem save(@RequestBody SaveTextRequest request) {
+        return storage.writeText(request.getPath(), request.getContent());
     }
 
     @GetMapping("/content")
@@ -163,4 +170,3 @@ public class FileController {
                 .body(body);
     }
 }
-

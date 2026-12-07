@@ -1,5 +1,6 @@
 package by.homesite.ftpclient.service;
-import by.homesite.ftpclient.model.FileItem;
+import by.homesite.ftpclient.generated.model.Conflict;
+import by.homesite.ftpclient.generated.model.FileItem;
 import org.apache.commons.net.ProtocolCommandEvent;
 import org.apache.commons.net.ProtocolCommandListener;
 import org.apache.commons.net.ftp.FTP;
@@ -220,8 +221,8 @@ public class FtpService {
             items.add(new FileItem(name, joinRemote(dir, name), f.isDirectory(), f.getSize(), modified));
         }
         items.sort(Comparator
-                .comparing(FileItem::directory).reversed()
-                .thenComparing(i -> i.name().toLowerCase()));
+                .comparing(FileItem::getDirectory).reversed()
+                .thenComparing(i -> i.getName().toLowerCase()));
         return items;
     }
     public FileItem mkdir(FtpConn conn, String parent, String name) {
@@ -232,7 +233,7 @@ public class FtpService {
                 if (!c.makeDirectory(target)) {
                     throw new StorageException("Cannot create directory: " + c.getReplyString());
                 }
-                return new FileItem(name, target, true, 0, 0);
+                return new FileItem(name, target, true, 0L, 0L);
             } catch (IOException e) {
                 throw new StorageException("Cannot create FTP directory: " + e.getMessage(), e);
             }

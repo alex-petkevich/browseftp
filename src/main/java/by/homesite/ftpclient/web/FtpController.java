@@ -1,6 +1,6 @@
 package by.homesite.ftpclient.web;
-import by.homesite.ftpclient.model.FileItem;
-import by.homesite.ftpclient.service.Conflict;
+import by.homesite.ftpclient.generated.model.Conflict;
+import by.homesite.ftpclient.generated.model.FileItem;
 import by.homesite.ftpclient.service.FtpService;
 import by.homesite.ftpclient.service.FtpService.FtpConn;
 import by.homesite.ftpclient.service.JobService;

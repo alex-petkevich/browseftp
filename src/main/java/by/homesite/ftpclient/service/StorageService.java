@@ -1,7 +1,9 @@
 package by.homesite.ftpclient.service;
 
 import by.homesite.ftpclient.config.StorageProperties;
-import by.homesite.ftpclient.model.FileItem;
+import by.homesite.ftpclient.generated.model.Conflict;
+import by.homesite.ftpclient.generated.model.DiskSpace;
+import by.homesite.ftpclient.generated.model.FileItem;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -95,10 +97,6 @@ public class StorageService {
     /** Path relative to root expressed with forward slashes. */
     public String relativize(Path path) {
         return root.relativize(path).toString().replace('\\', '/');
-    }
-
-    /** Size of the file system (disk) holding a directory, in bytes. */
-    public record DiskSpace(long total, long free, long used) {
     }
 
     /**
@@ -200,8 +198,8 @@ public class StorageService {
         }
         // directories first, then alphabetical (case-insensitive)
         items.sort(Comparator
-                .comparing(FileItem::directory).reversed()
-                .thenComparing(item -> item.name().toLowerCase()));
+                .comparing(FileItem::getDirectory).reversed()
+                .thenComparing(item -> item.getName().toLowerCase()));
         return items;
     }
 

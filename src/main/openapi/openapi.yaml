@@ -1,0 +1,477 @@
+openapi: 3.0.3
+info:
+  title: Tiny FTP File Browser API
+  description: REST API for browsing and managing local and FTP files.
+  version: 1.1.0
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: /
+
+tags:
+  - name: files
+    description: Local file operations (sandboxed under the configured root)
+  - name: ftp
+    description: FTP file operations
+  - name: jobs
+    description: Background job tracking
+  - name: settings
+    description: User settings
+
+paths:
+  /api/info:
+    get:
+      tags: [files]
+      operationId: getInfo
+      summary: Application name and version
+      responses:
+        '200':
+          description: Application info
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppInfo'
+  /api/files/root:
+    get:
+      tags: [files]
+      operationId: getRoot
+      summary: Get managed root path
+      responses:
+        '200':
+          description: Root path
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootResponse'
+  /api/files/space:
+    get:
+      tags: [files]
+      operationId: getSpace
+      summary: Disk usage for a local directory
+      parameters:
+        - name: path
+          in: query
+          required: false
+          schema:
+            type: string
+            default: ''
+      responses:
+        '200':
+          description: Disk space info
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiskSpace'
+  /api/files/list:
+    get:
+      tags: [files]
+      operationId: listFiles
+      summary: List a local directory
+      parameters:
+        - name: path
+          in: query
+          required: false
+          schema:
+            type: string
+            default: ''
+      responses:
+        '200':
+          description: Directory listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListResponse'
+  /api/files/mkdir:
+    post:
+      tags: [files]
+      operationId: createDirectory
+      summary: Create a directory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDirRequest'
+      responses:
+        '200':
+          description: Created directory item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileItem'
+  /api/files/rename:
+    post:
+      tags: [files]
+      operationId: renameFile
+      summary: Rename a file or directory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameRequest'
+      responses:
+        '200':
+          description: Renamed item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileItem'
+  /api/files/move:
+    post:
+      tags: [files]
+      operationId: moveFiles
+      summary: Move files into a destination directory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '204':
+          description: Moved
+  /api/files/copy:
+    post:
+      tags: [files]
+      operationId: copyFiles
+      summary: Copy files into a destination directory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '204':
+          description: Copied
+  /api/files/preflight:
+    post:
+      tags: [files]
+      operationId: preflightTransfer
+      summary: Check for name collisions before a transfer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '200':
+          description: Conflicts found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreflightResponse'
+  /api/files/delete:
+    post:
+      tags: [files]
+      operationId: deleteFiles
+      summary: Delete files or directories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteRequest'
+      responses:
+        '204':
+          description: Deleted
+  /api/files/save:
+    post:
+      tags: [files]
+      operationId: saveFile
+      summary: Save edited text into an existing file
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveTextRequest'
+      responses:
+        '200':
+          description: Saved file item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileItem'
+  /api/files/content:
+    get:
+      tags: [files]
+      operationId: getFileContent
+      summary: Read text content of a file
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Text content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextContentResponse'
+  /api/files/raw:
+    get:
+      tags: [files]
+      operationId: getRawFile
+      summary: Read raw bytes of a file (image/binary preview)
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Raw file bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /api/files/download:
+    get:
+      tags: [files]
+      operationId: downloadFile
+      summary: Download a single file
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File attachment
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /api/files/download-zip:
+    get:
+      tags: [files]
+      operationId: downloadZip
+      summary: Download files/folders as a ZIP archive
+      parameters:
+        - name: paths
+          in: query
+          required: true
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: ZIP archive
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+  /api/files/upload:
+    post:
+      tags: [files]
+      operationId: uploadFiles
+      summary: Upload browser files into a local directory
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                path:
+                  type: string
+                  description: Destination directory (relative to root)
+                overwrite:
+                  type: string
+                  description: Overwrite policy (replace, rename, resume, skip)
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+              required: [files]
+      responses:
+        '200':
+          description: Upload result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadResult'
+
+components:
+  schemas:
+    AppInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+      required: [name, version]
+    RootResponse:
+      type: object
+      properties:
+        root:
+          type: string
+      required: [root]
+    DiskSpace:
+      type: object
+      description: Disk usage of the file system holding a directory (bytes).
+      properties:
+        total:
+          type: integer
+          format: int64
+        free:
+          type: integer
+          format: int64
+        used:
+          type: integer
+          format: int64
+      required: [total, free, used]
+    FileItem:
+      type: object
+      description: A single file or directory entry.
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+          description: Path relative to the managed root (using '/')
+        directory:
+          type: boolean
+        size:
+          type: integer
+          format: int64
+        lastModified:
+          type: integer
+          format: int64
+          description: Last modification time in epoch milliseconds
+      required: [name, path, directory, size, lastModified]
+    ListResponse:
+      type: object
+      properties:
+        path:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FileItem'
+      required: [path, items]
+    CreateDirRequest:
+      type: object
+      properties:
+        parent:
+          type: string
+        name:
+          type: string
+      required: [parent, name]
+    RenameRequest:
+      type: object
+      properties:
+        path:
+          type: string
+        newName:
+          type: string
+      required: [path, newName]
+    TransferRequest:
+      type: object
+      properties:
+        paths:
+          type: array
+          items:
+            type: string
+        destination:
+          type: string
+        overwrite:
+          type: string
+          description: Overwrite policy (replace, rename, resume, skip)
+      required: [paths, destination]
+    DeleteRequest:
+      type: object
+      properties:
+        paths:
+          type: array
+          items:
+            type: string
+      required: [paths]
+    SaveTextRequest:
+      type: object
+      properties:
+        path:
+          type: string
+        content:
+          type: string
+      required: [path, content]
+    Conflict:
+      type: object
+      description: A name collision discovered by a preflight check before a transfer starts.
+      properties:
+        name:
+          type: string
+        srcPath:
+          type: string
+        dstPath:
+          type: string
+        srcSize:
+          type: integer
+          format: int64
+          description: -1 when unknown or a directory
+        dstSize:
+          type: integer
+          format: int64
+          description: -1 when unknown or a directory
+        directory:
+          type: boolean
+      required: [name, srcPath, dstPath, srcSize, dstSize, directory]
+    PreflightResponse:
+      type: object
+      properties:
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conflict'
+      required: [conflicts]
+    UploadResult:
+      type: object
+      properties:
+        uploaded:
+          type: integer
+        skipped:
+          type: integer
+      required: [uploaded, skipped]
+    TextContentResponse:
+      type: object
+      description: Text file content as returned by the content endpoints.
+      properties:
+        path:
+          type: string
+        name:
+          type: string
+        content:
+          type: string
+        truncated:
+          type: boolean
+        size:
+          type: integer
+          format: int64
+      required: [path, name, content, truncated, size]
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
+      required: [status, error, message, path]

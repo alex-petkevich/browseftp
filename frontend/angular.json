@@ -57,6 +57,9 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": false
   }
 }
 
